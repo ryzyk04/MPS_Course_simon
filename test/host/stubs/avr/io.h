@@ -12,6 +12,8 @@
 #define PD5 5
 #define PD6 6
 #define PD7 7
+#define PC1 1
+#define PC2 2
 #define PC4 4
 #define PC5 5
 #define WGM00 0

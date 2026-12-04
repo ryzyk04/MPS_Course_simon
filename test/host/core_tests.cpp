@@ -311,14 +311,13 @@ void display()
     display.update(game, 0);
     CHECK(Mock::digits == std::vector<uint8_t>({0, 0, 0, 0}));
     CHECK(Mock::rgb == std::vector<uint8_t>({0, 0, 0}));
-    CHECK(Mock::level.size() == 6 && Mock::progress.size() == 12);
+    CHECK(Mock::progress.size() == 12);
     display.update(game, 1);
-    CHECK(Mock::digitCalls == 1 && Mock::levelCalls == 1 && Mock::progressCalls == 1);
+    CHECK(Mock::digitCalls == 1 && Mock::progressCalls == 1);
 
     CHECK(game.start(42, EASY, 100));
     display.update(game, 100);
     CHECK(Mock::digits == std::vector<uint8_t>({0x3F, 0x3F, 0x66, 0x5B}));
-    CHECK(Mock::level == std::vector<uint8_t>({60, 0, 0, 0, 0, 0}));
     CHECK(Mock::progress[0] == 42 && Mock::progress[1] == 60);
     CHECK(Mock::progress[9] == 0 && Mock::progress[10] == 0 && Mock::progress[11] == 0);
 
@@ -338,7 +337,7 @@ void display()
     CHECK(Mock::digitCalls == calls);
     Mock::digitsOk = Mock::pixelsOk = true;
     display.update(game, 300);
-    CHECK(Mock::digitCalls == calls + 1 && Mock::level[1] == 60);
+    CHECK(Mock::digitCalls == calls + 1);
     game.stop();
     display.update(game, 400);
     CHECK(Mock::digits == std::vector<uint8_t>({0, 0, 0, 0}));
@@ -348,7 +347,6 @@ void display()
     game.start(1, MEDIUM, 401);
     display.update(game, 401);
     CHECK(Mock::digits == std::vector<uint8_t>({0x3F, 0x3F, 0x3F, 0x06}));
-    CHECK(Mock::level[0] == 42 && Mock::level[1] == 60);
 }
 
 void integration()

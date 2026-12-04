@@ -9,15 +9,15 @@ namespace {
 // Оба сигнала открытый сток: LOW задаётся выходом, HIGH — отпусканием линии.
 void clock(bool high)
 {
-    if (high) { DDRD &= uint8_t(~_BV(PD2)); }
-    else { DDRD |= _BV(PD2); }
+    if (high) { DDRC &= uint8_t(~_BV(PC1)); }
+    else { DDRC |= _BV(PC1); }
     _delay_us(Simon::Config::TM_BIT_US);
 }
 
 void data(bool high)
 {
-    if (high) { DDRD &= uint8_t(~_BV(PD4)); }
-    else { DDRD |= _BV(PD4); }
+    if (high) { DDRC &= uint8_t(~_BV(PC2)); }
+    else { DDRC |= _BV(PC2); }
     _delay_us(Simon::Config::TM_BIT_US);
 }
 
@@ -49,7 +49,7 @@ bool write(uint8_t value)
     clock(false);
     data(true);
     clock(true);
-    const bool acknowledged = !(PIND & _BV(PD4));
+    const bool acknowledged = !(PINC & _BV(PC2));
     clock(false);
     return acknowledged;
 }
@@ -73,7 +73,7 @@ bool showDigits(const uint8_t segments[4])
         return false;
     }
 
-    PORTD &= uint8_t(~(_BV(PD2) | _BV(PD4)));
+    PORTC &= uint8_t(~(_BV(PC1) | _BV(PC2)));
     // Прерывания остаются включены: TM1637 допускает растяжение импульсов.
     if (!command(0x40)) {
         return false;

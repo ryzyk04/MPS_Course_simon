@@ -26,15 +26,10 @@ bool showDigits(const uint8_t *segments)
     return Mock::digitsOk;
 }
 
-bool showPixels(Strip strip, const uint8_t *data, uint8_t size)
+bool showPixels(const uint8_t *data, uint8_t size)
 {
-    if (strip == Strip::Level) {
-        ++Mock::levelCalls;
-        Mock::level.assign(data, data + size);
-    } else {
-        ++Mock::progressCalls;
-        Mock::progress.assign(data, data + size);
-    }
+    ++Mock::progressCalls;
+    Mock::progress.assign(data, data + size);
     return Mock::pixelsOk;
 }
 

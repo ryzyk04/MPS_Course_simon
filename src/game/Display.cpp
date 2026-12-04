@@ -34,7 +34,6 @@ bool changed(uint8_t *saved, const uint8_t *data, uint8_t size)
 
 void Display::update(const Game &game, uint32_t now)
 {
-    uint8_t level[6] = {};
     uint8_t progress[12] = {};
     uint8_t digits[4] = {};
     uint8_t rgb[3] = {};
@@ -49,10 +48,6 @@ void Display::update(const Game &game, uint32_t now)
             digits[i] = segments[seed % 10];
             seed /= 10;
         }
-
-        const uint8_t levelColors[3][3] = {{0, 255, 0}, {255, 180, 0}, {255, 0, 0}};
-        const uint8_t *color = levelColors[game.level()];
-        pixel(level, color[0], color[1], color[2]);
 
         for (uint8_t i = 0; i < STAGES; ++i) {
             if (i < game.stage()) {
@@ -76,7 +71,6 @@ void Display::update(const Game &game, uint32_t now)
     if (changed(rgb_, rgb, sizeof(rgb)) || first_) {
         Hardware::setRgb(rgb[0], rgb[1], rgb[2]);
     }
-    levelDirty_ |= changed(level_, level, sizeof(level));
     progressDirty_ |= changed(progress_, progress, sizeof(progress));
     const bool digitsChanged = changed(digits_, digits, sizeof(digits));
     digitsDirty_ |= digitsChanged;
@@ -86,11 +80,8 @@ void Display::update(const Game &game, uint32_t now)
         digitAttemptAt_ = now;
         digitsDirty_ = !Hardware::showDigits(digits_);
     }
-    if (levelDirty_) {
-        levelDirty_ = !Hardware::showPixels(Hardware::Strip::Level, level_, sizeof(level_));
-    }
     if (progressDirty_) {
-        progressDirty_ = !Hardware::showPixels(Hardware::Strip::Progress, progress_, sizeof(progress_));
+        progressDirty_ = !Hardware::showPixels(progress_, sizeof(progress_));
     }
     first_ = false;
 }

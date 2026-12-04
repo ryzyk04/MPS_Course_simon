@@ -15,8 +15,8 @@ inline uint8_t buttons = 0;
 inline uint8_t address = 0;
 inline std::deque<std::array<uint8_t, PuzzleBus::FRAME_SIZE>> commands;
 inline std::array<uint8_t, PuzzleBus::FRAME_SIZE> reply = {};
-inline std::vector<uint8_t> level, progress, digits, rgb;
-inline unsigned levelCalls = 0, progressCalls = 0, digitCalls = 0;
+inline std::vector<uint8_t> progress, digits, rgb;
+inline unsigned progressCalls = 0, digitCalls = 0;
 inline bool pixelsOk = true, digitsOk = true;
 
 inline void reset()
@@ -25,8 +25,8 @@ inline void reset()
     buttons = address = 0;
     commands.clear();
     reply = {};
-    level.clear(); progress.clear(); digits.clear(); rgb.clear();
-    levelCalls = progressCalls = digitCalls = 0;
+    progress.clear(); digits.clear(); rgb.clear();
+    progressCalls = digitCalls = 0;
     pixelsOk = digitsOk = true;
 }
 

@@ -20,7 +20,6 @@ namespace {
 
 #define PADDING "nop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\t"
 
-template<bool Level>
 void transmit(const uint8_t *data, uint8_t remaining, uint8_t high, uint8_t low)
 {
     uint8_t value;
@@ -43,7 +42,7 @@ void transmit(const uint8_t *data, uint8_t remaining, uint8_t high, uint8_t low)
         "rjmp 1b\n\t"
         "2:\n\t"
         : [data] "+&z" (data), [remaining] "+&r" (remaining), [value] "=&r" (value)
-        : [port] "I" (Level ? _SFR_IO_ADDR(PORTD) : _SFR_IO_ADDR(PORTB)),
+        : [port] "I" (_SFR_IO_ADDR(PORTD)),
           [high] "r" (high), [low] "r" (low)
         : "memory", "cc"
     );
@@ -57,31 +56,23 @@ void transmit(const uint8_t *data, uint8_t remaining, uint8_t high, uint8_t low)
 namespace Simon {
 namespace Hardware {
 
-bool showPixels(Strip strip, const uint8_t *data, uint8_t size)
+bool showPixels(const uint8_t *data, uint8_t size)
 {
-    static uint32_t lastLevel = 0;
     static uint32_t lastProgress = 0;
-    const bool level = strip == Strip::Level;
-    if (!data || (level ? size != 6 : size != 12)) {
+    if (!data || size != 12) {
         return false;
     }
 
-    uint32_t &last = level ? lastLevel : lastProgress;
-    if (uint32_t(micros() - last) < Config::LED_RESET_US) {
+    if (uint32_t(micros() - lastProgress) < Config::LED_RESET_US) {
         return false;
     }
 
     const uint8_t saved = SREG;
     cli();
-    if (level) {
-        const uint8_t low = PORTD & uint8_t(~_BV(PD7));
-        transmit<true>(data, size, low | _BV(PD7), low);
-    } else {
-        const uint8_t low = PORTB & uint8_t(~_BV(PB0));
-        transmit<false>(data, size, low | _BV(PB0), low);
-    }
+    const uint8_t low = PORTD & uint8_t(~_BV(PD7));
+    transmit(data, size, low | _BV(PD7), low);
     SREG = saved;
-    last = micros();
+    lastProgress = micros();
     return true;
 }
 

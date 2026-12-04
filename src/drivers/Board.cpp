@@ -2,10 +2,17 @@
 #include "Config.h"
 
 #include <avr/io.h>
+#ifdef SIMON_AUTONOMOUS
+#include <avr/eeprom.h>
+#endif
 
 namespace Simon {
 namespace Hardware {
 namespace {
+
+#ifdef SIMON_AUTONOMOUS
+uint16_t EEMEM previousSeed = 0xFFFF;
+#endif
 
 void channel(uint8_t value, volatile uint8_t &port, uint8_t pin,
              volatile uint8_t &control, uint8_t compareBit, volatile uint8_t &compare)
@@ -35,11 +42,13 @@ void debugByte(uint8_t value)
 
 void beginBoard()
 {
-    // A1..A3 и D9..D10 — кнопки с подтяжкой к питанию.
-    DDRC &= uint8_t(~0x0E);
-    PORTC |= 0x0E;
-    DDRB &= uint8_t(~(_BV(PB1) | _BV(PB2)));
-    PORTB |= _BV(PB1) | _BV(PB2);
+    // D8..D12 (PB0..PB4) — кнопки 1..5 с подтяжкой к питанию.
+    DDRB &= uint8_t(~0x1F);
+    PORTB |= 0x1F;
+
+    // TM1637: A1 (CLK), A2 (DIO), открытый сток.
+    DDRC &= uint8_t(~(_BV(PC1) | _BV(PC2)));
+    PORTC &= uint8_t(~(_BV(PC1) | _BV(PC2)));
 
     // Сначала безопасный уровень RGB, затем включение выходов.
     if (Config::COMMON_ANODE) {
@@ -49,8 +58,6 @@ void beginBoard()
     }
     DDRD |= _BV(PD3) | _BV(PD5) | _BV(PD6) | _BV(PD7);
     PORTD &= uint8_t(~_BV(PD7));
-    DDRB |= _BV(PB0);
-    PORTB &= uint8_t(~_BV(PB0));
 
     // Timer0 fast PWM на D5/D6, Timer2 phase-correct PWM на D3.
     // Источник миллисекунд вынесен на Timer1.
@@ -69,12 +76,35 @@ void beginBoard()
     UCSR0C = _BV(UCSZ01) | _BV(UCSZ00);
 }
 
+#ifdef SIMON_AUTONOMOUS
+uint16_t randomSeed()
+{
+    const uint16_t previous = eeprom_read_word(&previousSeed);
+    uint32_t state = (uint32_t(previous) << 16) | 1U;
+
+    // На свободном A0 собираем шум АЦП. Предыдущий сид позволяет менять
+    // раскладку даже при одинаковых отсчётах после нескольких сбросов.
+    ADMUX = _BV(REFS0);
+    ADCSRA = _BV(ADEN) | _BV(ADPS2) | _BV(ADPS1) | _BV(ADPS0);
+    for (uint8_t sample = 0; sample < 32; ++sample) {
+        ADCSRA |= _BV(ADSC);
+        while (ADCSRA & _BV(ADSC)) {}
+        state = (state ^ ADC) * 16777619UL;
+    }
+    ADCSRA = 0;
+
+    uint16_t seed = (state ^ (state >> 16)) % 10000UL;
+    if (seed == previous) {
+        seed = (seed + 1) % 10000;
+    }
+    eeprom_update_word(&previousSeed, seed);
+    return seed;
+}
+#endif
+
 uint8_t readButtons()
 {
-    uint8_t mask = uint8_t((~PINC >> 1) & 7);
-    if (!(PINB & _BV(PB1))) { mask |= 8; }
-    if (!(PINB & _BV(PB2))) { mask |= 16; }
-    return mask;
+    return uint8_t(~PINB) & 0x1F;
 }
 
 void setRgb(uint8_t red, uint8_t green, uint8_t blue)

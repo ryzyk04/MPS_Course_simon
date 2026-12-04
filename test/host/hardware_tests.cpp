@@ -16,9 +16,9 @@ namespace Host {
 std::vector<std::pair<bool, bool>> pins;
 void delay()
 {
-    // Моделируем внешние подтяжки CLK/DIO, при этом PIND задаёт ACK устройства.
-    CHECK((PORTD & (_BV(PD2) | _BV(PD4))) == 0);
-    pins.emplace_back(!(DDRD & _BV(PD2)), !(DDRD & _BV(PD4)));
+    // Моделируем внешние подтяжки CLK/DIO, при этом PINC задаёт ACK устройства.
+    CHECK((PORTC & (_BV(PC1) | _BV(PC2))) == 0);
+    pins.emplace_back(!(DDRC & _BV(PC1)), !(DDRC & _BV(PC2)));
 }
 }
 
@@ -31,9 +31,8 @@ void board()
     DDRC = DDRB = DDRD = 0;
     PORTC = PORTB = PORTD = 0;
     beginBoard();
-    CHECK((DDRC & 0x0E) == 0 && (PORTC & 0x0E) == 0x0E);
-    CHECK((DDRB & 6) == 0 && (PORTB & 6) == 6);
-    CHECK((DDRB & 1) != 0 && (PORTB & 1) == 0);
+    CHECK((DDRC & 0x06) == 0 && (PORTC & 0x06) == 0);
+    CHECK((DDRB & 0x1F) == 0 && (PORTB & 0x1F) == 0x1F);
     CHECK((DDRD & 0xE8) == 0xE8);
     CHECK(TCCR0A == (_BV(WGM00) | _BV(WGM01)));
     CHECK(TCCR0B == (_BV(CS01) | _BV(CS00)) && TIMSK0 == 0);
@@ -41,8 +40,7 @@ void board()
     CHECK(UBRR0L == 16 && UBRR0H == 0 && UCSR0B == _BV(TXEN0));
 
     for (unsigned mask = 0; mask < 32; ++mask) {
-        PINC = uint8_t(~((mask & 7) << 1));
-        PINB = uint8_t(~(((mask >> 3) & 3) << 1));
+        PINB = uint8_t(~mask);
         CHECK(readButtons() == mask);
     }
 
@@ -126,9 +124,9 @@ std::vector<std::vector<uint8_t>> decodeDisplayTrace()
 
 void tm1637()
 {
-    PIND = 0; // Подтверждение всех байтов.
-    DDRD &= uint8_t(~(_BV(PD2) | _BV(PD4)));
-    PORTD &= uint8_t(~(_BV(PD2) | _BV(PD4)));
+    PINC = 0; // Подтверждение всех байтов.
+    DDRC &= uint8_t(~(_BV(PC1) | _BV(PC2)));
+    PORTC &= uint8_t(~(_BV(PC1) | _BV(PC2)));
     Host::pins.clear();
     const uint8_t segments[] = {0x3F, 0x3F, 0x66, 0x5B};
     SREG = 0x80;
@@ -139,9 +137,9 @@ void tm1637()
     CHECK(frames[0] == std::vector<uint8_t>({0x40}));
     CHECK(frames[1] == std::vector<uint8_t>({0xC0, 0x3F, 0x3F, 0x66, 0x5B}));
     CHECK(frames[2] == std::vector<uint8_t>({0x8D}));
-    CHECK(!(DDRD & (_BV(PD2) | _BV(PD4))));
+    CHECK(!(DDRC & (_BV(PC1) | _BV(PC2))));
 
-    PIND = _BV(PD4); // Нет дисплея / NACK: выход без зависания.
+    PINC = _BV(PC2); // Нет дисплея / NACK: выход без зависания.
     Host::pins.clear();
     CHECK(!showDigits(segments));
     CHECK(decodeDisplayTrace().size() == 1);
@@ -152,8 +150,9 @@ void tm1637()
 void sharedReceive()
 {
     using namespace PuzzleBus;
+    PORTC |= 0x30;
     Simon::Hardware::prepareTwi();
-    CHECK((DDRC & 0x30) == 0 && (PORTC & 0x30) == 0x30);
+    CHECK((DDRC & 0x30) == 0 && (PORTC & 0x30) == 0);
     Frame command;
     command.operation = Operation::Generate;
     command.status.type = PuzzleType::Simon;

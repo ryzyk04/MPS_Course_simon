@@ -8,7 +8,7 @@ namespace Hardware {
 void prepareTwi()
 {
     DDRC &= uint8_t(~(_BV(PC4) | _BV(PC5)));
-    PORTC |= _BV(PC4) | _BV(PC5);
+    PORTC &= uint8_t(~(_BV(PC4) | _BV(PC5))); // Подтяжки на общей шине.
 }
 
 } // namespace Hardware
