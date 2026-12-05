@@ -28,11 +28,13 @@ namespace {
 
 void board()
 {
-    DDRC = DDRB = DDRD = 0;
+    DDRC = DDRB = 0;
+    DDRD = _BV(PD2) | _BV(PD4);
     PORTC = PORTB = PORTD = 0;
     beginBoard();
     CHECK((DDRC & 0x06) == 0 && (PORTC & 0x06) == 0);
-    CHECK((DDRB & 0x1F) == 0 && (PORTB & 0x1F) == 0x1F);
+    CHECK((DDRB & 0x1F) == 0 && (PORTB & 0x1F) == 0x07);
+    CHECK((DDRD & 0x14) == 0 && (PORTD & 0x14) == 0x14);
     CHECK((DDRD & 0xE8) == 0xE8);
     CHECK(TCCR0A == (_BV(WGM00) | _BV(WGM01)));
     CHECK(TCCR0B == (_BV(CS01) | _BV(CS00)) && TIMSK0 == 0);
@@ -40,9 +42,13 @@ void board()
     CHECK(UBRR0L == 16 && UBRR0H == 0 && UCSR0B == _BV(TXEN0));
 
     for (unsigned mask = 0; mask < 32; ++mask) {
-        PINB = uint8_t(~mask);
+        const uint8_t pressedD = ((mask & 0x08) >> 1) | (mask & 0x10);
+        // Низкие уровни на линиях ISP и на соседних выводах не считаются нажатием.
+        PINB = uint8_t(~mask) & 0x07;
+        PIND = uint8_t(~pressedD) & 0x14;
         CHECK(readButtons() == mask);
     }
+    PINB = PIND = 0xFF;
 
     for (unsigned value = 0; value < 256; ++value) {
         setRgb(value, value, value);

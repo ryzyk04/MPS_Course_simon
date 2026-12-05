@@ -10,6 +10,9 @@ namespace Simon {
 namespace Hardware {
 namespace {
 
+constexpr uint8_t BUTTONS_B_MASK = _BV(PB0) | _BV(PB1) | _BV(PB2);
+constexpr uint8_t BUTTONS_D_MASK = _BV(PD2) | _BV(PD4);
+
 #ifdef SIMON_AUTONOMOUS
 uint16_t EEMEM previousSeed = 0xFFFF;
 #endif
@@ -42,9 +45,11 @@ void debugByte(uint8_t value)
 
 void beginBoard()
 {
-    // D8..D12 (PB0..PB4) — кнопки 1..5 с подтяжкой к питанию.
-    DDRB &= uint8_t(~0x1F);
-    PORTB |= 0x1F;
+    // D8, D9, D10 — кнопки 1–3; D2 и D4 — кнопки 4 и 5.
+    DDRB &= uint8_t(~BUTTONS_B_MASK);
+    PORTB |= BUTTONS_B_MASK;
+    DDRD &= uint8_t(~BUTTONS_D_MASK);
+    PORTD |= BUTTONS_D_MASK;
 
     // TM1637: A1 (CLK), A2 (DIO), открытый сток.
     DDRC &= uint8_t(~(_BV(PC1) | _BV(PC2)));
@@ -104,7 +109,11 @@ uint16_t randomSeed()
 
 uint8_t readButtons()
 {
-    return uint8_t(~PINB) & 0x1F;
+    const uint8_t pressedB = uint8_t(~PINB);
+    const uint8_t pressedD = uint8_t(~PIND);
+    return (pressedB & BUTTONS_B_MASK)
+        | ((pressedD & _BV(PD2)) << 1) // Кнопка 4 → бит 3.
+        | (pressedD & _BV(PD4));       // Кнопка 5 → бит 4.
 }
 
 void setRgb(uint8_t red, uint8_t green, uint8_t blue)
